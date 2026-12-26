@@ -39,6 +39,7 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 <button id="word_t">여행 단어</button>
 <button id="sent_t">여행 문장</button>
 <button id="table_t">표</button>
+<button id="chat_t">AI 대화</button>
 </div>
 <div class="top" id="scripts">
 <button id="hira" class="on">히라가나</button>
@@ -60,6 +61,11 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 <button id="show">발음 보기</button>
 <div id="table" lang="ja"></div>
 <button id="tshow">발음 가리기</button>
+<div id="chat">
+<div id="msgs" aria-live="polite"></div>
+<form id="cform"><input id="ctext" lang="ja" maxlength="200" autocomplete="off" placeholder="일본어나 한국어로 말해 보세요" aria-label="보낼 말"><button id="csend">보내기</button></form>
+<div id="cfoot"><span>보낸 말은 <a href="https://cohere.com/privacy" target="_blank" rel="noopener">Cohere</a>의 공개 AI 서버로 가요. 이름·주소는 쓰지 마세요. AI 일본어는 틀릴 때도 있어요.</span><button id="cnew">새 대화</button></div>
+</div>
 <div class="row" id="nav">
 <button id="prev">← 이전</button>
 <button id="mark">☆ 헷갈려</button>
@@ -82,7 +88,27 @@ main>*{flex:none}
 #card.word #read{font-size:min(13cqh,9cqw);min-height:1.4em}
 #card.sent #kana{font-size:clamp(20px,min(7cqw,14cqh),52px)}
 #card.sent #read{font-size:clamp(16px,min(5cqw,10cqh),38px)}
-#table,#tshow,#charts{display:none}
+#table,#tshow,#charts,#chat{display:none}
+main.chat>:not(#back,.top,#chat),main.chat>:is(#scripts,#charts,#orders){display:none!important}
+main.chat>#chat{display:flex;flex:1;min-height:0;flex-direction:column;gap:8px;text-align:left}
+#msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px}
+#msgs>*{max-width:88%;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow-wrap:anywhere}
+#msgs .me{align-self:flex-end;background:var(--ac);border-color:var(--ac);color:#fff}
+#msgs .ai{align-self:flex-start}
+#msgs .ja{font-size:20px;line-height:1.5}
+#msgs .kana{color:var(--sub);font-size:15px}
+#msgs .yomi{color:var(--ac)}
+#msgs .hint{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+#msgs .see{margin-top:8px;padding:5px 12px;font-size:14px}
+#msgs .spare{margin-top:6px;color:var(--sub);font-size:12px}
+#msgs .info{align-self:center;color:var(--sub);font-size:14px;text-align:center}
+#cform{display:flex;gap:8px}
+#ctext{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px}
+main #csend{padding:10px 16px;background:var(--ac);border-color:var(--ac);color:#fff}
+#csend:disabled{opacity:.5}
+#cfoot{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px}#cfoot span{flex:1}#cfoot a{color:inherit}
+main #cnew{padding:5px 12px;font-size:13px}
+@media (max-width:480px){.top button{font-size:13px}}
 main.table #charts{display:flex}
 main.table :is(#orders,#count,#card,#show,#nav){display:none}
 main.table #table{display:grid;flex:1;min-height:0;overflow:auto;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(24px,1fr);gap:3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -95,6 +121,8 @@ main.table #table.yoon{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-height:720px){#table button{flex-direction:row;gap:4px}#table b{font-size:17px}}
 main #table.daku button{flex-direction:column;gap:0}main #table.daku b{font-size:22px}main #table.daku span{font-size:14px}
 @media (orientation:landscape) and (max-height:600px){
+main.chat>#chat{grid-column:1;grid-row:1/-1}
+main.chat{grid-template-rows:auto auto 1fr}
 main.table{grid-template-rows:repeat(4,auto) 1fr}
 main.table #table{grid-column:1;grid-row:1/-1}
 main.table #tshow{align-self:end;margin-top:0}
@@ -109,6 +137,7 @@ main #back{padding:4px 12px;margin-bottom:0}
 #nav{margin-top:4px}
 }
 </style>
+<script src="chat.js"></script>
 <script>
 const data="あ아 い이 う우 え에 お오 か카 き키 く쿠 け케 こ코 さ사 し시 す스 せ세 そ소 た타 ち치 つ츠 て테 と토 な나 に니 ぬ누 ね네 の노 は하 ひ히 ふ후 へ헤 ほ호 ま마 み미 む무 め메 も모 や야 ゆ유 よ요 ら라 り리 る루 れ레 ろ로 わ와 を오 ん응".split(" ").map(s=>[s[0],s[1]]);
 const kata=data.map(([k,r])=>[String.fromCharCode(k.charCodeAt(0)+96),r]);
@@ -176,7 +205,7 @@ let script="hira",kind="kana",letters="hira";
 const $=i=>document.getElementById(i);
 let hard=new Set();
 try{hard=new Set(JSON.parse(localStorage.getItem("hira-hard")||"[]"))}catch(e){}
-let table=false,readings=true;
+let table=false,chat=false,readings=true;
 let mode="rnd",last="rnd",deck=[],i=0,open=false;
 function shuffle(){for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}}
 function draw(){
@@ -196,7 +225,9 @@ function set(m){
   // 헷갈린 것만: 글자·단어·문장을 모두 섞어서 랜덤으로
   deck=m==="hard"?[...data,...kata,...words,...phrases].filter(c=>hard.has(c[0])):sets[script].slice();
   if(m!=="seq")shuffle();
-  for(const t of["kana","word","sent"])$(t+"_t").classList.toggle("on",!table&&m!=="hard"&&t===kind);
+  for(const t of["kana","word","sent"])$(t+"_t").classList.toggle("on",!table&&!chat&&m!=="hard"&&t===kind);
+  const mainEl=document.querySelector("main");if(!chat)mainEl.style.height="";
+  $("chat_t").classList.toggle("on",chat);mainEl.classList.toggle("chat",chat);
   $("table_t").classList.toggle("on",table);document.querySelector("main").classList.toggle("table",table);
   if(table)drawTable();
   $("scripts").style.display=m!=="hard"&&kind==="kana"?"flex":"none";
@@ -250,15 +281,60 @@ function move(d){if(!deck.length)return;if(mode!=="seq"&&d>0&&i===deck.length-1)
 function flip(){open=!open;draw()}
 for(const m of["seq","rnd","hard"])$(m).onclick=()=>set(m);
 for(const t of["hira","kata","both"])$(t).onclick=()=>{script=letters=t;for(const b of["hira","kata","both"])$(b).classList.toggle("on",b===t);set(mode)};
-for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{table=false;kind=t;script=t==="kana"?letters:t;set(last)};
-$("table_t").onclick=()=>{table=true;kind="kana";script=letters;set(last)};
+for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{table=chat=false;kind=t;script=t==="kana"?letters:t;set(last)};
+$("table_t").onclick=()=>{table=true;chat=false;kind="kana";script=letters;set(last)};
+$("chat_t").onclick=()=>{table=false;chat=true;kind="kana";script=letters;set(last);fit();drawChat()};
+// AI 대화
+let log=[],busy=false;
+try{log=JSON.parse(localStorage.getItem("ja-chat")||"[]")}catch(e){}
+const saveLog=()=>{try{localStorage.setItem("ja-chat",JSON.stringify(log.map(m=>({...m,open:false}))))}catch(e){}};
+const el=(c,t,l)=>{const d=document.createElement("div");d.className=c;d.textContent=t;if(l)d.lang=l;return d};
+function info(t){
+  let o=$("msgs").querySelector(".info");
+  if(!o){o=el("info","");$("msgs").append(o)}
+  o.textContent=t;$("msgs").scrollTop=1e9;
+}
+function drawChat(){
+  $("msgs").replaceChildren(...log.flatMap(m=>{
+    if(m.me)return[el("me",m.me)];
+    const a=el("ai",""),h=el("hint",""),b=document.createElement("button");
+    a.append(el("ja",m.ja,"ja"));
+    if(m.kana)h.append(el("kana",m.kana,"ja"),el("yomi",Chat.hangul(m.kana)));
+    if(m.ko)h.append(el("ko",m.ko));
+    const paint=()=>{h.hidden=!m.open;b.textContent=m.open?"가리기":m.kana?"발음·뜻 보기":"뜻 보기"};
+    b.className="see";b.onclick=()=>{m.open=!m.open;paint();a.scrollIntoView({block:"nearest"})};paint();
+    if(h.childNodes.length)a.append(h,b);
+    if(m.spare)a.append(el("spare","순서가 길어 예비 AI가 대답했어요"));
+    return[a];
+  }));
+  if(!log.length)info("AI 친구 유키와 일본어로 이야기해요. 「こんにちは」부터 시작해 보세요.");
+  if(busy)info("유키가 생각하고 있어요… (10~30초)");
+  $("csend").disabled=$("cnew").disabled=busy;$("msgs").scrollTop=1e9;
+}
+$("cform").onsubmit=async e=>{
+  e.preventDefault();const t=$("ctext").value.trim();if(!t||busy)return;
+  const hist=log.slice(-10).map(m=>m.me?"相手: "+m.me:"ゆき: "+m.ja).join("\n");
+  log.push({me:t});$("ctext").value="";busy=true;drawChat();
+  let err="";
+  try{log.push(await Chat.ask(hist,t,n=>info(n?`앞에 ${n}명이 기다리고 있어요…`:"유키가 생각하고 있어요… (10~30초)")))}
+  catch(x){log.pop();$("ctext").value=t;err="지금은 AI 서버가 대답하지 않아요. 잠시 뒤에 다시 보내 보세요."}
+  busy=false;log=log.slice(-40);saveLog();drawChat();if(err)info(err);
+};
+$("cnew").onclick=()=>{if(busy)return;log=[];saveLog();drawChat()};
+// 휴대폰 키보드가 올라오면 남은 화면에 맞추기
+function fit(){
+  const v=window.visualViewport;if(!v||!chat)return;
+  document.querySelector("main").style.height=v.scale===1?v.height+"px":"";
+  scrollTo(0,0);$("msgs").scrollTop=1e9;
+}
+if(window.visualViewport)visualViewport.addEventListener("resize",fit);
 for(const t in charts)$(t).onclick=()=>{chart=t;drawTable()};
 $("tshow").onclick=()=>{readings=!readings;drawTable()};
 $("show").onclick=$("card").onclick=flip;
 $("prev").onclick=()=>move(-1);
 $("next").onclick=()=>move(1);
 $("mark").onclick=()=>{const c=deck[i];if(!c)return;hard.has(c[0])?hard.delete(c[0]):hard.add(c[0]);try{localStorage.setItem("hira-hard",JSON.stringify([...hard]))}catch(e){}draw()};
-addEventListener("keydown",e=>{if(table)return;if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1);if(e.key===" "){e.preventDefault();flip()}});
+addEventListener("keydown",e=>{if(table||chat)return;if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1);if(e.key===" "){e.preventDefault();flip()}});
 set("rnd");
 </script>
 </main>
