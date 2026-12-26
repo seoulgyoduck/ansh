@@ -45,6 +45,11 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 <button id="kata">가타가나</button>
 <button id="both">둘 다</button>
 </div>
+<div class="top" id="charts">
+<button id="base" class="on">기본</button>
+<button id="daku">탁음·반탁음</button>
+<button id="yoon">요음</button>
+</div>
 <div class="top" id="orders">
 <button id="seq">순서대로</button>
 <button id="rnd" class="on">🔀 랜덤</button>
@@ -77,17 +82,20 @@ main>*{flex:none}
 #card.word #read{font-size:min(13cqh,9cqw);min-height:1.4em}
 #card.sent #kana{font-size:clamp(20px,min(7cqw,14cqh),52px)}
 #card.sent #read{font-size:clamp(16px,min(5cqw,10cqh),38px)}
-#table,#tshow{display:none}
+#table,#tshow,#charts{display:none}
+main.table #charts{display:flex}
 main.table :is(#orders,#count,#card,#show,#nav){display:none}
 main.table #table{display:grid;flex:1;min-height:0;overflow:auto;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(24px,1fr);gap:3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 main.table #tshow{display:block;width:100%;margin-top:8px;background:var(--ac);border-color:var(--ac);color:#fff}
 #table button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;border-radius:8px;line-height:1.15}
-#table b{font-size:clamp(18px,3.2vh,32px);font-weight:400;white-space:nowrap}
-#table span{font-size:clamp(11px,1.7vh,17px);color:var(--ac)}
+#table b{font-size:clamp(18px,2.7vh,32px);font-weight:400;white-space:nowrap}
+#table span{font-size:clamp(11px,1.5vh,17px);color:var(--ac)}
 #table .hide span{visibility:hidden}
-@media (max-height:660px){#table button{flex-direction:row;gap:4px}#table b{font-size:17px}}
+main.table #table.yoon{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-height:720px){#table button{flex-direction:row;gap:4px}#table b{font-size:17px}}
+main #table.daku button{flex-direction:column;gap:0}main #table.daku b{font-size:22px}main #table.daku span{font-size:14px}
 @media (orientation:landscape) and (max-height:600px){
-main.table{grid-template-rows:repeat(3,auto) 1fr}
+main.table{grid-template-rows:repeat(4,auto) 1fr}
 main.table #table{grid-column:1;grid-row:1/-1}
 main.table #tshow{align-self:end;margin-top:0}
 main{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,40%);grid-template-rows:repeat(7,auto);align-content:stretch;row-gap:4px;column-gap:12px}
@@ -195,14 +203,23 @@ function set(m){
   for(const b of["seq","rnd","hard"])$(b).classList.toggle("on",b===m);
   draw();
 }
-// 오십음도: や행·わ행의 빈칸은 null
-const cells=[...data.keys()].slice(0,35).concat([35,null,36,null,37,38,39,40,41,42,43,null,null,null,44,45]);
+// 표에 나오는 순서. 오십음도의 や행·わ행 빈칸은 null
+const pairs=t=>t.split(" ").map(p=>p.split("/"));
+const charts={
+  base:[...data.slice(0,35),data[35],null,data[36],null,...data.slice(37,44),null,null,null,data[44],data[45]],
+  daku:pairs("が/가 ぎ/기 ぐ/구 げ/게 ご/고 ざ/자 じ/지 ず/즈 ぜ/제 ぞ/조 だ/다 ぢ/지 づ/즈 で/데 ど/도 ば/바 び/비 ぶ/부 べ/베 ぼ/보 ぱ/파 ぴ/피 ぷ/푸 ぺ/페 ぽ/포"),
+  yoon:pairs("きゃ/캬 きゅ/큐 きょ/쿄 しゃ/샤 しゅ/슈 しょ/쇼 ちゃ/차 ちゅ/추 ちょ/초 にゃ/냐 にゅ/뉴 にょ/뇨 ひゃ/햐 ひゅ/휴 ひょ/효 みゃ/먀 みゅ/뮤 みょ/묘 りゃ/랴 りゅ/류 りょ/료 ぎゃ/갸 ぎゅ/규 ぎょ/교 じゃ/자 じゅ/주 じょ/조 びゃ/뱌 びゅ/뷰 びょ/뵤 ぴゃ/퍄 ぴゅ/퓨 ぴょ/표")
+};
+const toKata=t=>[...t].map(c=>String.fromCharCode(c.charCodeAt(0)+96)).join("");
+let chart="base";
 function drawTable(){
-  $("table").replaceChildren(...cells.map(n=>{
-    if(n===null)return document.createElement("i");
+  $("table").className=chart;
+  for(const b in charts)$(b).classList.toggle("on",b===chart);
+  $("table").replaceChildren(...charts[chart].map(n=>{
+    if(!n)return document.createElement("i");
     const c=document.createElement("button"),k=document.createElement("b"),v=document.createElement("span");
-    k.textContent=script==="hira"?data[n][0]:script==="kata"?kata[n][0]:data[n][0]+" "+kata[n][0];
-    v.textContent=data[n][1];v.lang="ko";c.append(k,v);
+    k.textContent=script==="hira"?n[0]:script==="kata"?toKata(n[0]):n[0]+" "+toKata(n[0]);
+    v.textContent=n[1];v.lang="ko";c.append(k,v);
     c.classList.toggle("hide",!readings);
     c.onclick=e=>{if(!e.detail)paint(c,!c.classList.contains("hide"))}; // 키보드로 누를 때 (손가락·마우스는 아래 드래그가 처리)
     return c;
@@ -235,6 +252,7 @@ for(const m of["seq","rnd","hard"])$(m).onclick=()=>set(m);
 for(const t of["hira","kata","both"])$(t).onclick=()=>{script=letters=t;for(const b of["hira","kata","both"])$(b).classList.toggle("on",b===t);set(mode)};
 for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{table=false;kind=t;script=t==="kana"?letters:t;set(last)};
 $("table_t").onclick=()=>{table=true;kind="kana";script=letters;set(last)};
+for(const t in charts)$(t).onclick=()=>{chart=t;drawTable()};
 $("tshow").onclick=()=>{readings=!readings;drawTable()};
 $("show").onclick=$("card").onclick=flip;
 $("prev").onclick=()=>move(-1);
