@@ -147,36 +147,41 @@ const phrases=parse(`おはようございます|오하요- 고자이마스|안�
 にほんごがわかりません|니홍고가 와카리마셍|일본어를 몰라요
 かんこくからきました|캉코쿠카라 키마시타|한국에서 왔어요
 たすけてください|타스케테 쿠다사이|도와주세요`);
+const kindOf=new Map([...words.map(c=>[c,"word"]),...phrases.map(c=>[c,"sent"])]);
 const sets={hira:data,kata:kata,both:data.concat(kata),word:words,sent:phrases};
 let script="hira",kind="kana",letters="hira";
 const $=i=>document.getElementById(i);
 let hard=new Set();
 try{hard=new Set(JSON.parse(localStorage.getItem("hira-hard")||"[]"))}catch(e){}
-let mode="rnd",deck=[],i=0,open=false;
+let mode="rnd",last="rnd",deck=[],i=0,open=false;
 function shuffle(){for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}}
 function draw(){
-  const c=deck[i];
+  const c=deck[i],k=c&&kindOf.get(c)||"kana";
   $("kana").textContent=c?c[0]:"–";
   $("read").textContent=c&&open?c[1]:"";
   $("mean").textContent=c&&open&&c[2]?c[2]:"";
-  $("card").className=kind==="kana"?"":kind;
+  $("card").className=k==="kana"?"":k;
   $("count").textContent=c?(i+1)+" / "+deck.length:"헷갈림 표시한 것이 없어요";
-  $("show").textContent=open?"가리기":kind==="kana"?"발음 보기":"발음·뜻 보기";
+  $("show").textContent=open?"가리기":k==="kana"?"발음 보기":"발음·뜻 보기";
   $("mark").textContent=c&&hard.has(c[0])?"★ 표시됨":"☆ 헷갈려";
   $("hn").textContent=hard.size;
 }
 function set(m){
   mode=m;i=0;open=false;
-  deck=m==="hard"?sets[script].filter(c=>hard.has(c[0])):sets[script].slice();
-  if(m==="rnd")shuffle();
+  if(m!=="hard")last=m;
+  // 헷갈린 것만: 글자·단어·문장을 모두 섞어서 랜덤으로
+  deck=m==="hard"?[...data,...kata,...words,...phrases].filter(c=>hard.has(c[0])):sets[script].slice();
+  if(m!=="seq")shuffle();
+  for(const t of["kana","word","sent"])$(t+"_t").classList.toggle("on",m!=="hard"&&t===kind);
+  $("scripts").style.display=m!=="hard"&&kind==="kana"?"flex":"none";
   for(const b of["seq","rnd","hard"])$(b).classList.toggle("on",b===m);
   draw();
 }
-function move(d){if(!deck.length)return;if(mode==="rnd"&&d>0&&i===deck.length-1){const last=deck[i];shuffle();if(deck[0]===last)deck.push(deck.shift());i=-1}i=(i+d+deck.length)%deck.length;open=false;draw()}
+function move(d){if(!deck.length)return;if(mode!=="seq"&&d>0&&i===deck.length-1){const prev=deck[i];shuffle();if(deck[0]===prev)deck.push(deck.shift());i=-1}i=(i+d+deck.length)%deck.length;open=false;draw()}
 function flip(){open=!open;draw()}
 for(const m of["seq","rnd","hard"])$(m).onclick=()=>set(m);
 for(const t of["hira","kata","both"])$(t).onclick=()=>{script=letters=t;for(const b of["hira","kata","both"])$(b).classList.toggle("on",b===t);set(mode)};
-for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{kind=t;script=t==="kana"?letters:t;$("scripts").style.display=t==="kana"?"flex":"none";for(const b of["kana","word","sent"])$(b+"_t").classList.toggle("on",b===t);set(mode)};
+for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{kind=t;script=t==="kana"?letters:t;set(last)};
 $("show").onclick=$("card").onclick=flip;
 $("prev").onclick=()=>move(-1);
 $("next").onclick=()=>move(1);
