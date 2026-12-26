@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>가나·여행 일본어 가리기 복습</title>
+<meta name="description" content="히라가나와 가타가나 46자, 일본 여행 단어와 문장을 보고 버튼을 눌러 한글 발음과 뜻을 확인하는 플래시카드. 순서대로 또는 랜덤으로 복습하고, 헷갈린 글자만 다시 볼 수 있다.">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--fg:#1b2030;--sub:#687086;--ac:#3457d5;--line:#dfe3ee}
+@media (prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1c1f2a;--fg:#eef0f7;--sub:#9aa1b8;--ac:#7d98ff;--line:#30354a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:420px;padding:16px;text-align:center}
+button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;gap:8px;margin-bottom:8px}.top button{flex:1;font-size:14px}
+.top button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+#count{color:var(--sub);margin:12px 0 8px}
+#card{background:var(--card);border:1px solid var(--line);border-radius:20px;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#kana{font-size:140px;line-height:1.15}
+#read{font-size:48px;color:var(--ac);min-height:64px}
+#mean{font-size:20px;min-height:28px}
+#card{padding:12px;word-break:keep-all;overflow-wrap:anywhere}
+#card.word #kana{font-size:48px}#card.word #read{font-size:30px;min-height:44px}
+#card.sent #kana{font-size:30px;line-height:1.5}#card.sent #read{font-size:22px;margin-top:12px}
+#show{width:100%;margin-top:12px;font-size:20px;background:var(--ac);border-color:var(--ac);color:#fff}
+.row{display:flex;gap:8px;margin-top:8px}.row button{flex:1}
+</style>
+<a id="back" href="../">← 뒤로가기</a>
+<div class="top">
+<button id="kana_t" class="on">글자</button>
+<button id="word_t">여행 단어</button>
+<button id="sent_t">여행 문장</button>
+</div>
+<div class="top" id="scripts">
+<button id="hira" class="on">히라가나</button>
+<button id="kata">가타가나</button>
+<button id="both">둘 다</button>
+</div>
+<div class="top" id="orders">
+<button id="seq">순서대로</button>
+<button id="rnd" class="on">🔀 랜덤</button>
+<button id="hard">헷갈린 것만 (<span id="hn">0</span>)</button>
+</div>
+<div id="count"></div>
+<div id="card"><div id="kana" lang="ja">あ</div><div id="read" lang="ko"></div><div id="mean"></div></div>
+<button id="show">발음 보기</button>
+<div class="row" id="nav">
+<button id="prev">← 이전</button>
+<button id="mark">☆ 헷갈려</button>
+<button id="next">다음 →</button>
+</div>
+<style>
+html,body{height:100%}
+main{max-width:720px;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:clamp(8px,2vmin,20px)}
+main button{min-width:0;padding:clamp(8px,1.6vh,14px) 4px;word-break:keep-all}
+main>*{flex:none}
+#back{align-self:flex-start;justify-self:start;margin-bottom:8px;padding:clamp(6px,1.2vh,10px) 14px;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;text-decoration:none}
+#back:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#count{margin:clamp(4px,1vh,12px) 0}
+#card{flex:1;height:auto;min-height:120px;overflow:auto;container-type:size;justify-content:safe center}
+#card>*{flex:none;max-width:100%}
+#kana{font-size:min(48cqh,60cqw)}
+#read{font-size:min(16cqh,14cqw);min-height:1.3em}
+#mean{font-size:clamp(16px,6cqmin,32px)}
+#card.word #kana{font-size:min(22cqh,14cqw)}
+#card.word #read{font-size:min(13cqh,9cqw);min-height:1.4em}
+#card.sent #kana{font-size:clamp(20px,min(7cqw,14cqh),52px)}
+#card.sent #read{font-size:clamp(16px,min(5cqw,10cqh),38px)}
+@media (orientation:landscape) and (max-height:600px){
+main{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,40%);grid-template-rows:repeat(7,auto);align-content:stretch;row-gap:4px;column-gap:12px}
+main>*{grid-column:2}
+main>#card{grid-column:1;grid-row:1/-1;height:100%;min-height:0}
+main>.top{margin-bottom:4px}
+main button{padding:6px 4px;font-size:14px}
+main #back{padding:4px 12px;margin-bottom:0}
+#count{margin:2px 0}
+#show{margin-top:0}
+#nav{margin-top:4px}
+}
+</style>
+<script>
+const data="あ아 い이 う우 え에 お오 か카 き키 く쿠 け케 こ코 さ사 し시 す스 せ세 そ소 た타 ち치 つ츠 て테 と토 な나 に니 ぬ누 ね네 の노 は하 ひ히 ふ후 へ헤 ほ호 ま마 み미 む무 め메 も모 や야 ゆ유 よ요 ら라 り리 る루 れ레 ろ로 わ와 を오 ん응".split(" ").map(s=>[s[0],s[1]]);
+const kata=data.map(([k,r])=>[String.fromCharCode(k.charCodeAt(0)+96),r]);
+const parse=t=>t.split("\n").map(l=>l.split("|"));
+const words=parse(`えき|에키|역
+でんしゃ|덴샤|전철
+ちかてつ|치카테츠|지하철
+しんかんせん|신칸센|신칸센
+バス|바스|버스
+バスてい|바스테-|버스 정류장
+タクシー|타쿠시-|택시
+きっぷ|킵푸|표
+かいさつ|카이사츠|개찰구
+ホーム|호-무|승강장
+のりかえ|노리카에|환승
+いりぐち|이리구치|입구
+でぐち|데구치|출구
+くうこう|쿠-코-|공항
+ホテル|호테루|호텔
+トイレ|토이레|화장실
+コンビニ|콘비니|편의점
+レストラン|레스토란|식당
+メニュー|메뉴-|메뉴
+みず|미즈|물
+ごはん|고항|밥
+かいけい|카이케-|계산
+げんきん|겡킨|현금
+カード|카-도|카드
+レシート|레시-토|영수증
+ふくろ|후쿠로|봉투
+パスポート|파스포-토|여권
+にもつ|니모츠|짐
+みぎ|미기|오른쪽
+ひだり|히다리|왼쪽
+まっすぐ|맛스구|직진
+びょういん|뵤-인|병원`);
+const phrases=parse(`おはようございます|오하요- 고자이마스|안녕하세요 (아침)
+こんにちは|콘니치와|안녕하세요 (낮)
+こんばんは|콤방와|안녕하세요 (저녁)
+ありがとうございます|아리가토- 고자이마스|감사합니다
+すみません|스미마셍|실례합니다 / 저기요
+ごめんなさい|고멘나사이|미안합니다
+はい、いいえ|하이, 이-에|네, 아니요
+これをください|코레오 쿠다사이|이거 주세요
+いくらですか|이쿠라데스카|얼마예요?
+トイレはどこですか|토이레와 도코데스카|화장실은 어디예요?
+えきはどこですか|에키와 도코데스카|역은 어디예요?
+このでんしゃはきょうとにいきますか|코노 덴샤와 쿄-토니 이키마스카|이 전철은 교토에 가나요?
+なんばんせんですか|남반센데스카|몇 번 승강장이에요?
+カードはつかえますか|카-도와 츠카에마스카|카드 쓸 수 있어요?
+おすすめはなんですか|오스스메와 난데스카|추천 메뉴는 뭐예요?
+おみずをください|오미즈오 쿠다사이|물 주세요
+おかいけいおねがいします|오카이케- 오네가이시마스|계산해 주세요
+ふくろはいりません|후쿠로와 이리마셍|봉투는 필요 없어요
+チェックインおねがいします|첵쿠인 오네가이시마스|체크인 부탁해요
+にもつをあずけてもいいですか|니모츠오 아즈케테모 이-데스카|짐 맡겨도 되나요?
+しゃしんをとってもいいですか|샤싱오 톳테모 이-데스카|사진 찍어도 되나요?
+もういちどおねがいします|모- 이치도 오네가이시마스|한 번 더 부탁해요
+にほんごがわかりません|니홍고가 와카리마셍|일본어를 몰라요
+かんこくからきました|캉코쿠카라 키마시타|한국에서 왔어요
+たすけてください|타스케테 쿠다사이|도와주세요`);
+const sets={hira:data,kata:kata,both:data.concat(kata),word:words,sent:phrases};
+let script="hira",kind="kana",letters="hira";
+const $=i=>document.getElementById(i);
+let hard=new Set();
+try{hard=new Set(JSON.parse(localStorage.getItem("hira-hard")||"[]"))}catch(e){}
+let mode="rnd",deck=[],i=0,open=false;
+function shuffle(){for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}}
+function draw(){
+  const c=deck[i];
+  $("kana").textContent=c?c[0]:"–";
+  $("read").textContent=c&&open?c[1]:"";
+  $("mean").textContent=c&&open&&c[2]?c[2]:"";
+  $("card").className=kind==="kana"?"":kind;
+  $("count").textContent=c?(i+1)+" / "+deck.length:"헷갈림 표시한 것이 없어요";
+  $("show").textContent=open?"가리기":kind==="kana"?"발음 보기":"발음·뜻 보기";
+  $("mark").textContent=c&&hard.has(c[0])?"★ 표시됨":"☆ 헷갈려";
+  $("hn").textContent=hard.size;
+}
+function set(m){
+  mode=m;i=0;open=false;
+  deck=m==="hard"?sets[script].filter(c=>hard.has(c[0])):sets[script].slice();
+  if(m==="rnd")shuffle();
+  for(const b of["seq","rnd","hard"])$(b).classList.toggle("on",b===m);
+  draw();
+}
+function move(d){if(!deck.length)return;if(mode==="rnd"&&d>0&&i===deck.length-1){const last=deck[i];shuffle();if(deck[0]===last)deck.push(deck.shift());i=-1}i=(i+d+deck.length)%deck.length;open=false;draw()}
+function flip(){open=!open;draw()}
+for(const m of["seq","rnd","hard"])$(m).onclick=()=>set(m);
+for(const t of["hira","kata","both"])$(t).onclick=()=>{script=letters=t;for(const b of["hira","kata","both"])$(b).classList.toggle("on",b===t);set(mode)};
+for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{kind=t;script=t==="kana"?letters:t;$("scripts").style.display=t==="kana"?"flex":"none";for(const b of["kana","word","sent"])$(b+"_t").classList.toggle("on",b===t);set(mode)};
+$("show").onclick=$("card").onclick=flip;
+$("prev").onclick=()=>move(-1);
+$("next").onclick=()=>move(1);
+$("mark").onclick=()=>{const c=deck[i];if(!c)return;hard.has(c[0])?hard.delete(c[0]):hard.add(c[0]);try{localStorage.setItem("hira-hard",JSON.stringify([...hard]))}catch(e){}draw()};
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1);if(e.key===" "){e.preventDefault();flip()}});
+set("rnd");
+</script>
+</main>
+</body>
+</html>
