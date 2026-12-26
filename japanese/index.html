@@ -100,7 +100,6 @@ main.chat>#chat{display:flex;flex:1;min-height:0;flex-direction:column;gap:8px;t
 #msgs .yomi{color:var(--ac)}
 #msgs .hint{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 #msgs .see{margin-top:8px;padding:5px 12px;font-size:14px}
-#msgs .spare{margin-top:6px;color:var(--sub);font-size:12px}
 #msgs .info{align-self:center;color:var(--sub);font-size:14px;text-align:center}
 #cform{display:flex;gap:8px}
 #ctext{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -286,6 +285,7 @@ $("table_t").onclick=()=>{table=true;chat=false;kind="kana";script=letters;set(l
 $("chat_t").onclick=()=>{table=false;chat=true;kind="kana";script=letters;set(last);fit();drawChat()};
 // AI 대화
 let log=[],busy=false;
+const WAITING="유키가 생각하고 있어요… 보통 10~30초, 다른 사람이 쓰는 중이면 더 걸려요";
 try{log=JSON.parse(localStorage.getItem("ja-chat")||"[]")}catch(e){}
 const saveLog=()=>{try{localStorage.setItem("ja-chat",JSON.stringify(log.map(m=>({...m,open:false}))))}catch(e){}};
 const el=(c,t,l)=>{const d=document.createElement("div");d.className=c;d.textContent=t;if(l)d.lang=l;return d};
@@ -304,11 +304,10 @@ function drawChat(){
     const paint=()=>{h.hidden=!m.open;b.textContent=m.open?"가리기":m.kana?"발음·뜻 보기":"뜻 보기"};
     b.className="see";b.onclick=()=>{m.open=!m.open;paint();a.scrollIntoView({block:"nearest"})};paint();
     if(h.childNodes.length)a.append(h,b);
-    if(m.spare)a.append(el("spare","순서가 길어 예비 AI가 대답했어요"));
     return[a];
   }));
   if(!log.length)info("AI 친구 유키와 일본어로 이야기해요. 「こんにちは」부터 시작해 보세요.");
-  if(busy)info("유키가 생각하고 있어요… (10~30초)");
+  if(busy)info(WAITING);
   $("csend").disabled=$("cnew").disabled=busy;$("msgs").scrollTop=1e9;
 }
 $("cform").onsubmit=async e=>{
@@ -316,8 +315,8 @@ $("cform").onsubmit=async e=>{
   const hist=log.slice(-10).map(m=>m.me?"相手: "+m.me:"ゆき: "+m.ja).join("\n");
   log.push({me:t});$("ctext").value="";busy=true;drawChat();
   let err="";
-  try{log.push(await Chat.ask(hist,t,n=>info(n?`앞에 ${n}명이 기다리고 있어요…`:"유키가 생각하고 있어요… (10~30초)")))}
-  catch(x){log.pop();$("ctext").value=t;err="지금은 AI 서버가 대답하지 않아요. 잠시 뒤에 다시 보내 보세요."}
+  try{log.push(await Chat.ask(hist,t,n=>info(n?`앞에 ${n}명이 기다리고 있어요…`:WAITING)))}
+  catch(x){log.pop();$("ctext").value=t;err="지금은 AI 서버가 바쁘거나 멈췄어요. 잠시 뒤에 다시 보내 보세요."}
   busy=false;log=log.slice(-40);saveLog();drawChat();if(err)info(err);
 };
 $("cnew").onclick=()=>{if(busy)return;log=[];saveLog();drawChat()};

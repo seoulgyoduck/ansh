@@ -1,5 +1,5 @@
 // AI 일본어 대화: Hugging Face에 공개된 Cohere 공식 데모 서버를 불러요 (키·가입 없음).
-// 서버가 바뀌거나 멈추면 MAIN과 SPARE만 고치면 돼요.
+// 서버가 바뀌거나 멈추면 MAIN만 고치면 돼요.
 const Chat=(()=>{
 const SYS=`あなたは「ゆき」という明るい日本人の友だちです。相手は日本語を勉強し始めたばかりの韓国人です。
 相手の話に合わせて、やさしくて短い自然な日本語（1〜2文）で返事をして、最後に簡単な質問を一つしてください。相手が韓国語で書いても日本語で返事をします。相手がまだ話していないことを決めつけないでください。
@@ -10,8 +10,7 @@ KO: 그 답장의 자연스러운 한국어 뜻 (한글만)
 JA、KANA、KO の3行は必ず全部書く。ほかの文章は書かない。`;
 const full=(h,t)=>SYS+"\n\n# これまでの会話\n"+(h||"（なし）")+"\n\n# 相手の新しいメッセージ\n"+t+"\n\nこのメッセージに、上の3行の形式で返事をしてください。";
 // wait: 순서를 기다리는 시간, work: 대답을 만드는 시간 (밀리초)
-const MAIN={host:"coherelabs-command-a-plus-05-2026",api:"respond",wait:25000,work:50000};
-const SPARE={host:"coherelabs-tiny-aya",api:"generate",wait:15000,work:15000}; // 똑똑하진 않지만 아주 빨라요
+const MAIN={host:"coherelabs-command-a-plus-05-2026",api:"respond",wait:100000,work:60000};
 const wait=(ms,ctl)=>setTimeout(()=>ctl.abort(),ms);
 async function call(s,data,onQueue){
   const base=`https://${s.host}.hf.space`,ctl=new AbortController(),timer=wait(20000,ctl);
@@ -39,25 +38,18 @@ async function call(s,data,onQueue){
   });
 }
 // 조사·어미가 따로 떨어져 오면 앞말에 붙이기
-const join=t=>t.replace(/[\s　]+(?=(は|が|を|に|で|と|も|へ|の|か|ね|よ|から|まで|です|ます|でした|ました|ですか|ますか)([\s　]|[、。？！?!]|$)|[、。？！?!])/g,"").replace(/([。？！?!])(?=[ぁ-んァ-ヶ])/g,"$1 ");
+const join=t=>t.replace(/[\s　]+(?=(は|が|を|に|で|と|も|へ|の|か|ね|よ|から|まで|です|ます|でした|ました|ですか|ますか)([\s　]|[、。？！?!]|$)|[、。？！?!])/g,"").replace(/^こん にち/,"こんにち").replace(/^こん ばん/,"こんばん").replace(/([。？！?!])(?=[ぁ-んァ-ヶ])/g,"$1 ");
 function parse(raw){
   const o={};
   for(const l of raw.split("</think>").pop().split("\n")){const m=l.match(/^[\s*]*(JA|KANA|KO)[\s*]*[:：]\s*(.+)/);if(m&&!o[m[1]])o[m[1]]=m[2].replace(/\*\*/g,"").trim()}
   if(!o.JA||!/[ぁ-んァ-ヶ]/.test(o.JA))throw Error("format: "+raw.split("</think>").pop().slice(0,120));
   return {ja:o.JA,kana:o.KANA&&!/[一-龯]/.test(o.KANA)?join(o.KANA):"",ko:/[가-힣]/.test(o.KO||"")?o.KO:""};
 }
-const noKanji=t=>/[一-龯A-Za-z]/.test(t)?"":t;
-async function spare(history,text){
-  const talk=`あなたは「ゆき」という明るい日本人の友だちです。漢字を使わず、ひらがなとカタカナだけで、やさしい日本語で1〜2文だけ返事をして、最後に簡単な質問を一つしてください。${history?"\n\nこれまでの会話:\n"+history:""}`;
-  const ja=(await call(SPARE,[text,null,talk,0.3,150],()=>{})).trim().replace(/^ゆき[:：]\s*/,"");
-  if(!/[ぁ-んァ-ヶ]/.test(ja)||ja.length>200)throw Error("format");
-  let ko="";
-  try{ko=(await call(SPARE,[ja,null,"Translate the Japanese message into natural Korean. Output only the Korean translation.",0.1,200],()=>{})).trim()}catch(e){}
-  return {ja,kana:noKanji(ja),ko:/[가-힣]/.test(ko)?ko:"",spare:true};
-}
 async function ask(history,text,onQueue){
-  try{return parse(await call(MAIN,[{text:full(history,text),files:[]},null],onQueue))}
-  catch(e){console.warn(e.message);return spare(history,text)}
+  const data=[{text:full(history,text),files:[]},null];
+  // 형식이 어긋난 답이면 한 번만 다시 물어봐요
+  try{return parse(await call(MAIN,data,onQueue))}
+  catch(e){console.warn(e.message);if(!/^format/.test(e.message))throw e;return parse(await call(MAIN,data,onQueue))}
 }
 // 가나 → 한글 발음 (이 사이트의 단어·문장 표기와 같은 방식: 긴소리는 -)
 const K={};
