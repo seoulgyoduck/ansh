@@ -38,6 +38,7 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 <button id="kana_t" class="on">글자</button>
 <button id="word_t">여행 단어</button>
 <button id="sent_t">여행 문장</button>
+<button id="table_t">표</button>
 </div>
 <div class="top" id="scripts">
 <button id="hira" class="on">히라가나</button>
@@ -52,6 +53,8 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 <div id="count"></div>
 <div id="card"><div id="kana" lang="ja">あ</div><div id="read" lang="ko"></div><div id="mean"></div></div>
 <button id="show">발음 보기</button>
+<div id="table" lang="ja"></div>
+<button id="tshow">발음 가리기</button>
 <div class="row" id="nav">
 <button id="prev">← 이전</button>
 <button id="mark">☆ 헷갈려</button>
@@ -74,7 +77,18 @@ main>*{flex:none}
 #card.word #read{font-size:min(13cqh,9cqw);min-height:1.4em}
 #card.sent #kana{font-size:clamp(20px,min(7cqw,14cqh),52px)}
 #card.sent #read{font-size:clamp(16px,min(5cqw,10cqh),38px)}
+#table,#tshow{display:none}
+main.table :is(#orders,#count,#card,#show,#nav){display:none}
+main.table #table{display:grid;flex:1;min-height:0;overflow:auto;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(36px,1fr);gap:3px}
+main.table #tshow{display:block;width:100%;margin-top:8px;background:var(--ac);border-color:var(--ac);color:#fff}
+#table button{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;border-radius:8px;line-height:1.15}
+#table b{font-size:clamp(18px,3.2vh,32px);font-weight:400;white-space:nowrap}
+#table span{font-size:clamp(11px,1.7vh,17px);color:var(--ac)}
+#table .hide span{visibility:hidden}
 @media (orientation:landscape) and (max-height:600px){
+main.table{grid-template-rows:repeat(3,auto) 1fr}
+main.table #table{grid-column:1;grid-row:1/-1}
+main.table #tshow{align-self:end;margin-top:0}
 main{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,40%);grid-template-rows:repeat(7,auto);align-content:stretch;row-gap:4px;column-gap:12px}
 main>*{grid-column:2}
 main>#card{grid-column:1;grid-row:1/-1;height:100%;min-height:0}
@@ -153,6 +167,7 @@ let script="hira",kind="kana",letters="hira";
 const $=i=>document.getElementById(i);
 let hard=new Set();
 try{hard=new Set(JSON.parse(localStorage.getItem("hira-hard")||"[]"))}catch(e){}
+let table=false,readings=true;
 let mode="rnd",last="rnd",deck=[],i=0,open=false;
 function shuffle(){for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]]}}
 function draw(){
@@ -172,21 +187,38 @@ function set(m){
   // 헷갈린 것만: 글자·단어·문장을 모두 섞어서 랜덤으로
   deck=m==="hard"?[...data,...kata,...words,...phrases].filter(c=>hard.has(c[0])):sets[script].slice();
   if(m!=="seq")shuffle();
-  for(const t of["kana","word","sent"])$(t+"_t").classList.toggle("on",m!=="hard"&&t===kind);
+  for(const t of["kana","word","sent"])$(t+"_t").classList.toggle("on",!table&&m!=="hard"&&t===kind);
+  $("table_t").classList.toggle("on",table);document.querySelector("main").classList.toggle("table",table);
+  if(table)drawTable();
   $("scripts").style.display=m!=="hard"&&kind==="kana"?"flex":"none";
   for(const b of["seq","rnd","hard"])$(b).classList.toggle("on",b===m);
   draw();
+}
+// 오십음도: や행·わ행의 빈칸은 null
+const cells=[...data.keys()].slice(0,35).concat([35,null,36,null,37,38,39,40,41,42,43,null,null,null,44,45]);
+function drawTable(){
+  $("table").replaceChildren(...cells.map(n=>{
+    if(n===null)return document.createElement("i");
+    const c=document.createElement("button"),k=document.createElement("b"),v=document.createElement("span");
+    k.textContent=script==="hira"?data[n][0]:script==="kata"?kata[n][0]:data[n][0]+" "+kata[n][0];
+    v.textContent=data[n][1];v.lang="ko";c.append(k,v);
+    c.classList.toggle("hide",!readings);c.onclick=()=>c.classList.toggle("hide");
+    return c;
+  }));
+  $("tshow").textContent=readings?"발음 가리기":"발음 보기";
 }
 function move(d){if(!deck.length)return;if(mode!=="seq"&&d>0&&i===deck.length-1){const prev=deck[i];shuffle();if(deck[0]===prev)deck.push(deck.shift());i=-1}i=(i+d+deck.length)%deck.length;open=false;draw()}
 function flip(){open=!open;draw()}
 for(const m of["seq","rnd","hard"])$(m).onclick=()=>set(m);
 for(const t of["hira","kata","both"])$(t).onclick=()=>{script=letters=t;for(const b of["hira","kata","both"])$(b).classList.toggle("on",b===t);set(mode)};
-for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{kind=t;script=t==="kana"?letters:t;set(last)};
+for(const t of["kana","word","sent"])$(t+"_t").onclick=()=>{table=false;kind=t;script=t==="kana"?letters:t;set(last)};
+$("table_t").onclick=()=>{table=true;kind="kana";script=letters;set(last)};
+$("tshow").onclick=()=>{readings=!readings;drawTable()};
 $("show").onclick=$("card").onclick=flip;
 $("prev").onclick=()=>move(-1);
 $("next").onclick=()=>move(1);
 $("mark").onclick=()=>{const c=deck[i];if(!c)return;hard.has(c[0])?hard.delete(c[0]):hard.add(c[0]);try{localStorage.setItem("hira-hard",JSON.stringify([...hard]))}catch(e){}draw()};
-addEventListener("keydown",e=>{if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1);if(e.key===" "){e.preventDefault();flip()}});
+addEventListener("keydown",e=>{if(table)return;if(e.key==="ArrowRight")move(1);if(e.key==="ArrowLeft")move(-1);if(e.key===" "){e.preventDefault();flip()}});
 set("rnd");
 </script>
 </main>
