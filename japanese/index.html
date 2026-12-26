@@ -64,7 +64,7 @@ button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(
 <div id="chat">
 <div id="msgs" aria-live="polite"></div>
 <form id="cform"><input id="ctext" lang="ja" maxlength="200" autocomplete="off" placeholder="일본어나 한국어로 말해 보세요" aria-label="보낼 말"><button id="csend">보내기</button></form>
-<div id="cfoot"><span>보낸 말은 <a href="https://cohere.com/privacy" target="_blank" rel="noopener">Cohere</a>의 공개 AI 서버로 가요. 이름·주소는 쓰지 마세요. AI 일본어는 틀릴 때도 있어요.</span><button id="cnew">새 대화</button></div>
+<div id="cfoot"><span>보낸 말은 Qwen(중국 알리바바) 등의 공개 AI 서버로 가요. 이름·주소는 쓰지 마세요. AI 일본어는 틀릴 때도 있어요.</span><button id="cnew">새 대화</button></div>
 </div>
 <div class="row" id="nav">
 <button id="prev">← 이전</button>
@@ -105,7 +105,7 @@ main.chat>#chat{display:flex;flex:1;min-height:0;flex-direction:column;gap:8px;t
 #ctext{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px}
 main #csend{padding:10px 16px;background:var(--ac);border-color:var(--ac);color:#fff}
 #csend:disabled{opacity:.5}
-#cfoot{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px}#cfoot span{flex:1}#cfoot a{color:inherit}
+#cfoot{display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px}#cfoot span{flex:1}
 main #cnew{padding:5px 12px;font-size:13px}
 @media (max-width:480px){.top button{font-size:13px}}
 main.table #charts{display:flex}
@@ -285,7 +285,7 @@ $("table_t").onclick=()=>{table=true;chat=false;kind="kana";script=letters;set(l
 $("chat_t").onclick=()=>{table=false;chat=true;kind="kana";script=letters;set(last);fit();drawChat()};
 // AI 대화
 let log=[],busy=false;
-const WAITING="유키가 생각하고 있어요… 보통 10~30초, 다른 사람이 쓰는 중이면 더 걸려요";
+const WAITING="유키가 생각하고 있어요…";
 try{log=JSON.parse(localStorage.getItem("ja-chat")||"[]")}catch(e){}
 const saveLog=()=>{try{localStorage.setItem("ja-chat",JSON.stringify(log.map(m=>({...m,open:false}))))}catch(e){}};
 const el=(c,t,l)=>{const d=document.createElement("div");d.className=c;d.textContent=t;if(l)d.lang=l;return d};
@@ -312,11 +312,11 @@ function drawChat(){
 }
 $("cform").onsubmit=async e=>{
   e.preventDefault();const t=$("ctext").value.trim();if(!t||busy)return;
-  const hist=log.slice(-10).map(m=>m.me?"相手: "+m.me:"ゆき: "+m.ja).join("\n");
+  const hist=log.slice(-10).map(m=>m.me?{role:"user",content:m.me}:{role:"assistant",content:m.ja});
   log.push({me:t});$("ctext").value="";busy=true;drawChat();
   let err="";
   try{log.push(await Chat.ask(hist,t,n=>info(n?`앞에 ${n}명이 기다리고 있어요…`:WAITING)))}
-  catch(x){log.pop();$("ctext").value=t;err="지금은 AI 서버가 바쁘거나 멈췄어요. 잠시 뒤에 다시 보내 보세요."}
+  catch(x){log.pop();$("ctext").value=t;err="지금은 AI 서버들이 바쁘거나 멈췄어요. 잠시 뒤에 다시 보내 보세요."}
   busy=false;log=log.slice(-40);saveLog();drawChat();if(err)info(err);
 };
 $("cnew").onclick=()=>{if(busy)return;log=[];saveLog();drawChat()};
