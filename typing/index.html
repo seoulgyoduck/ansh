@@ -80,7 +80,7 @@ const $=id=>document.getElementById(id);
 const COUNT={word:15,sent:5};
 const TIP={ko:"다 치면 스페이스나 엔터를 누르세요.",en:"끝까지 맞게 치면 바로 넘어가요. 대문자도 구분해요.",ja:"일본어 키보드와 로마자 둘 다 돼요. ん은 nn으로 치면 편해요. 가나 자판이 없으면 오른쪽 버튼!",
   flick:"글자 쪽으로 밀어서 쳐요. が·ぱ·っ는 글자를 친 다음 ゛゜小",jis:"컴퓨터 자판을 그대로 누르면 가나가 나와요. が는 か 다음에 ゛"};
-let lang="ko",mode="word",list=[],idx=0,keys=0,miss=0,start=0,wrong=false,kana=false,timer=0,over=false,pad="",padWanted=false;
+let lang="ko",mode="word",list=[],idx=0,keys=0,miss=0,start=0,wrong=false,kana=false,timer=0,over=false,pad="",padWanted=false,strict=false,composing=false;
 const load=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 if(DATA[load("type-lang","")])lang=load("type-lang","");
@@ -106,6 +106,7 @@ function begin(focus){
   $("in").readOnly=!!pad; // 사이트의 가나 키보드를 쓸 때는 휴대폰 키보드가 안 올라오게
   $("tip").textContent=TIP[pad||lang];$("in").lang=$("text").lang=lang;
   clearInterval(timer);timer=setInterval(()=>{if(start)stat()},500);
+  strict=composing=false;
   $("in").value="";board();show();
   if(focus)$("in").focus({preventScroll:true});
 }
@@ -118,7 +119,11 @@ function stat(r){
 const target=()=>item().text.replace(/\s/g,"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
 function now(){
   const v=$("in").value.trimEnd(),r=Typing.match(lang,v,item());
-  if(!pad)return r;
+  if(!pad){
+    // 글자를 만드는 중이면 아직 틀렸다고 하지 않기. 스페이스·엔터·확정을 누르면 제대로 확인
+    const wait=!r.ok&&!strict&&!/\s$/.test($("in").value)&&(r.soft||composing&&r.kanji);
+    return wait?{...r,ok:true,wait}:r;
+  }
   const t=target(),wait=!r.ok&&v.length===r.pos+1&&Kana.waiting(pad,v[r.pos],t[r.pos]);
   return {...r,ok:r.ok||wait,wait,roman:false,hit:Kana.strokes(pad,t.slice(0,r.pos))};
 }
@@ -150,12 +155,13 @@ function check(final){
   if(!start){start=performance.now();kana=lang==="ja"&&!r.roman}
   if(r.done&&final){
     if(lang==="ja"&&!r.roman)kana=true;
-    keys+=r.hit;wrong=false;$("in").value="";
+    keys+=r.hit;wrong=strict=false;$("in").value="";
     if(++idx===list.length)finish();else show();
   }
 }
 $("in").addEventListener("input",e=>{
   if(over)return;
+  strict=false;composing=e.isComposing;
   const v=$("in").value,r=show();
   // 일본어 키보드는 글자를 바꿔 가며 입력하니 로마자일 때만 오타를 세요
   const bad=!r.ok&&(lang!=="ja"||r.roman);
@@ -163,9 +169,17 @@ $("in").addEventListener("input",e=>{
   wrong=bad;
   check(!e.isComposing&&(lang!=="ko"||/\s$/.test(v)));
 });
-$("in").addEventListener("compositionend",()=>setTimeout(()=>check(lang!=="ko"||/\s$/.test($("in").value))));
+$("in").addEventListener("compositionend",()=>{
+  composing=false;
+  setTimeout(()=>{if(over||composing)return;if(lang==="ja"){strict=true;show()}check(lang!=="ko"||/\s$/.test($("in").value))});
+});
 $("in").addEventListener("paste",e=>e.preventDefault());
-$("form").onsubmit=e=>{e.preventDefault();check(true)};
+$("form").onsubmit=e=>{
+  e.preventDefault();if(over||!$("in").value.trim())return;
+  strict=true;const r=show();
+  if(!r.ok&&!wrong&&(lang!=="ja"||r.roman)){miss++;wrong=true;stat()}
+  check(true);
+};
 function finish(){
   over=true;clearInterval(timer);
   const s=speed(0),a=accuracy(0),sec=Math.round((performance.now()-start)/1000),old=+load(key(),0);

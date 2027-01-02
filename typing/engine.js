@@ -10,15 +10,20 @@ function jamo(c){
   return n<0||n>11171?PAIR[c]||c:CHO[n/588|0]+JUNG[(n%588)/28|0]+JONG[n%28];
 }
 // 아이폰이 바꾸는 둥근 따옴표·전각 문자를 보통 문자로
-const clean=t=>t.normalize("NFKC").replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,"...");
+// (ㄱ·ㅏ 같은 낱자는 NFKC로 바꾸면 다른 문자가 되어 버리니 한글은 그대로 둬요)
+const clean=t=>t.replace(/[^\u3130-\u318f\uac00-\ud7a3]+/g,x=>x.normalize("NFKC")).replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/…/g,"...");
 
-// 결과: ok 지금까지 맞음, done 끝까지 맞음, pos 다 친 글자 수, hit 맞은 키 수, next 다음에 누를 키
+// 천지인 자판: ㄱ→ㅋ→ㄲ 처럼 바뀌거나, 모음을 ㅣㆍㅡ로 만드는 중이면 아직 오타가 아님
+const TURN=["ㄱㅋㄲ","ㄴㄹ","ㄷㅌㄸ","ㅂㅍㅃ","ㅅㅎㅆ","ㅇㅁ","ㅈㅊㅉ"],VOWEL=/^[ㅏ-ㅣㆍ\u119e\u11a2]$/;
+const making=(rest,want)=>!!want&&(VOWEL.test(want)&&rest.every(c=>VOWEL.test(c))||rest.length===1&&TURN.some(g=>g.includes(rest[0])&&g.includes(want)));
+// 결과: soft 틀렸지만 글자를 만드는 중일 수 있음,
+//       ok 지금까지 맞음, done 끝까지 맞음, pos 다 친 글자 수, hit 맞은 키 수, next 다음에 누를 키
 function plain(typed,target,split){
   const want=[],at=[];
   [...target].forEach((c,i)=>{for(const k of split(c)){want.push(k);at.push(i)}});
   const got=[...typed].flatMap(c=>[...split(c)]);
   let h=0;while(h<got.length&&got[h]===want[h])h++;
-  return {ok:h===got.length,done:h===want.length&&got.length===h,pos:h<want.length?at[h]:[...target].length,hit:h,keys:got.length,next:want[h]||""};
+  return {ok:h===got.length,done:h===want.length&&got.length===h,pos:h<want.length?at[h]:[...target].length,hit:h,keys:got.length,next:want[h]||"",soft:split===jamo&&h<got.length&&making(got.slice(h),want[h])};
 }
 
 // ── 일본어: 가나로 쳐도, 로마자로 쳐도 됨
@@ -48,12 +53,25 @@ function options(t,i){ // i번째 글자부터 칠 수 있는 [로마자, 글자
   return out;
 }
 function guide(t,i=0){let s="";while(i<t.length){const o=options(t,i)[0];if(!o){s+=t[i++];continue}s+=o[0];i+=o[1]}return s}
-function walk(s,t,i){ // s를 다 쓰면 {pos, next}, 틀리면 null
+// 한자 표기를 읽는 법에 맞춰 나누기: 電車が / でんしゃが → 0번째 글자부터 4글자가 電車
+function kanjiParts(kanji,t){
+  const k=hira(clean(kanji).replace(/\s/g,"")),runs=k.split(/([一-龯々]+)/),esc=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const m=clean(t).match(new RegExp("^"+runs.map((x,i)=>i%2?"(.+?)":"("+esc(x)+")").join("")+"$")),out={};
+  let at=0;
+  if(m)runs.forEach((x,i)=>{if(i%2)out[at]=[x,m[i+1].length];at+=m[i+1].length});
+  return out;
+}
+function walk(s,t,i,kan={}){ // s를 다 쓰면 {pos, next}, 틀리면 null
   if(!s)return {pos:i,next:guide(t,i)};
   if(i>=t.length)return null;
-  if(s[0]===t[i]||clean(t[i])===s[0]){const r=walk(s.slice(1),t,i+1);if(r)return r}
+  if(s[0]===t[i]||clean(t[i])===s[0]){const r=walk(s.slice(1),t,i+1,kan);if(r)return r}
+  if(kan[i]){
+    const [x,n]=kan[i];
+    if(s.startsWith(x)){const r=walk(s.slice(x.length),t,i+n,kan);if(r)return r}
+    else if(x.startsWith(s))return {pos:i,next:guide(t,i)};
+  }
   for(const [r,n] of options(t,i)){
-    if(s.startsWith(r)){const x=walk(s.slice(r.length),t,i+n);if(x)return x}
+    if(s.startsWith(r)){const x=walk(s.slice(r.length),t,i+n,kan);if(x)return x}
     else if(r.startsWith(s))return {pos:i,next:r.slice(s.length)+guide(t,i+n)};
   }
   return null;
@@ -61,10 +79,11 @@ function walk(s,t,i){ // s를 다 쓰면 {pos, next}, 틀리면 null
 function japanese(typed,item){
   const t=hira(item.text).replace(/\s/g,""),raw=clean(typed).replace(/\s/g,"");
   const s=hira(raw).toLowerCase(),roman=/^[\x21-\x7e]*$/.test(s),keys=s.length;
-  if(raw&&item.kanji&&raw===clean(item.kanji).replace(/\s/g,""))return {ok:true,done:true,pos:t.length,hit:keys,keys,next:"",roman:false};
+  const kan=item.kanji?kanjiParts(item.kanji,t):{};
   let n=s.length,r=null;
-  while(!(r=walk(s.slice(0,n),t,0)))n--;
-  return {ok:n===s.length,done:n===s.length&&r.pos===t.length,pos:r.pos,hit:n,keys,next:r.next,roman};
+  while(!(r=walk(s.slice(0,n),t,0,kan)))n--;
+  return {ok:n===s.length,done:n===s.length&&r.pos===t.length,pos:r.pos,hit:n,keys,next:r.next,roman,
+    soft:n===s.length-1&&/[ぁ-ゖー]/.test(s[n]),kanji:/[一-龯々]/.test(s)};
 }
 function match(lang,typed,item){
   if(lang==="ja")return japanese(typed,item);
