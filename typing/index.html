@@ -4,270 +4,117 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>한·영·일 타자연습</title>
-<meta name="description" content="한국어, 영어, 일본어 낱말과 문장으로 하는 타자연습. 일본어는 로마자와 가나 키보드 둘 다 돼요.">
+<meta name="description" content="한국어, 영어, 일본어 타자연습. 자리연습, 낱말연습, 단문연습, 장문연습이 있고, 일본어는 로마자와 가나 키보드 둘 다 돼요.">
 <link rel="canonical" href="https://ansh.deokjil.xyz/typing/">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--fg:#1b2030;--sub:#687086;--ac:#3457d5;--line:#dfe3ee;--bad:#d32f3f;--badbg:#fde3e6;--on:#fff}
+:root{--bg:#f4f6fb;--card:#fff;--fg:#1b2030;--sub:#687086;--ac:#3457d5;--line:#dfe3ee;--bad:#d32f3f;--badbg:#fde3e6;--on:#fff;--h:100dvh;--t:0px}
 @media (prefers-color-scheme:dark){:root{--bg:#12141b;--card:#1c1f2a;--fg:#eef0f7;--sub:#9aa1b8;--ac:#7d98ff;--line:#30354a;--bad:#ff8b96;--badbg:#4a2029;--on:#12141b}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;word-break:keep-all}
-main{max-width:720px;margin:0 auto;padding:8px;display:flex;flex-direction:column;gap:8px}
-button,#back{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px;cursor:pointer;text-decoration:none;touch-action:manipulation}
-button.on,#again{background:var(--ac);border-color:var(--ac);color:var(--on)}
-.row{display:flex;gap:8px;align-items:center}.row .sp{flex:1}
-#langs button{flex:1;font-size:16px}
-#stat{display:flex;justify-content:space-between;gap:8px;padding:0 4px;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums}
-#stat b{color:var(--fg)}
-#card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;min-height:132px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center}
-#kanji,#mean,#after{color:var(--sub);font-size:15px;line-height:1.4}
-#text{font-size:40px;line-height:1.3;overflow-wrap:anywhere;white-space:pre-wrap}
-.sent #text{font-size:22px;line-height:1.45}
+main{position:fixed;left:0;right:0;top:var(--t);height:var(--h);max-width:1280px;margin:0 auto;padding:8px;display:flex;flex-direction:column;gap:6px;overflow:hidden auto}
+main>*{flex:none}
+button,#back{font:inherit;font-size:15px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer;text-decoration:none;white-space:nowrap;touch-action:manipulation}
+button.on,#again,#next{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.row{display:flex;gap:6px;align-items:stretch}
+#title,.w{display:none}
+#info{display:flex;flex-direction:column;gap:6px}
+#langs{flex:1;justify-content:flex-end}
+#modes button{flex:1;padding:10px 2px;font-size:16px;font-weight:600}#modes small{display:none;font-size:1em}
+#steps{overflow-x:auto;scrollbar-width:none}#steps button{flex:1 0 auto;padding:6px 10px;font-size:14px}
+#steps button.on{background:none;color:var(--ac)}
+#stat{display:flex;justify-content:space-between;gap:6px;padding:0 4px;color:var(--sub);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stat b{color:var(--fg);font-size:17px}
+#bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+#play{flex:1 1 0;min-height:84px;display:flex}
+#card{flex:1;cursor:text;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#fit{width:100%;text-align:center;line-height:1.3}
+#fit.c1 #before,#fit.c2 #before,#fit.c3 #before,#fit.c2 #after,#fit.c3 #after,#fit.c3 #mean{display:none}
+#fit>*{overflow-wrap:break-word}
+#kanji{font-size:max(14px,.5em);color:var(--sub)}#mean,#after,#before{font-size:max(13px,.42em);color:var(--sub)}
+#before{opacity:.6}#after{margin-top:.2em}
+.long #after,.long #before{font-size:max(13px,.55em)}#after div{overflow-wrap:break-word}
+#text{white-space:pre-wrap}
+.word #text,.key #text{white-space:nowrap;font-weight:600}
+.key #text span{display:inline-block;width:1.28em;margin:0 .03em;border-radius:.2em;border:2px solid var(--line)}
 #text .ok{color:var(--ac)}
-#text .now{border-bottom:3px solid var(--ac)}
-#text .bad{color:var(--bad);background:var(--badbg);border-radius:4px}
-#roma{font-size:16px;letter-spacing:.06em;color:var(--sub);overflow-wrap:anywhere}#roma b{color:var(--ac)}
-#in{width:100%;font:inherit;font-size:20px;text-align:center;padding:10px;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:14px;outline:0}
+#text .now{box-shadow:0 .09em 0 var(--ac)}
+.key #text .now{box-shadow:none;border-color:var(--ac);background:var(--ac);color:var(--on)}.key #text .ok{opacity:.45}
+#text .bad{color:var(--bad);background:var(--badbg);border-radius:.1em}.key #text .bad{border-color:var(--bad)}
+#roma{font-size:max(14px,.45em);letter-spacing:.05em;color:var(--sub);overflow-wrap:anywhere}#roma b{color:var(--ac)}
+#in{flex:1;min-width:0;font:inherit;font-size:22px;text-align:center;padding:9px;color:var(--fg);background:var(--card);border:2px solid var(--line);border-radius:14px;outline:0}
+#in::placeholder{font-size:14px;color:var(--sub);opacity:1}
 #in:focus{border-color:var(--ac)}#in.bad{border-color:var(--bad)}
-#how{display:flex;align-items:center;gap:8px}#how button{flex:none}
-#tip{flex:1;margin:0;color:var(--sub);font-size:13px;text-align:center}
-#end{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;text-align:center}
-#end h1{margin:0 0 4px;font-size:18px}
-#big{font-size:48px;font-weight:700;color:var(--ac);line-height:1.2}#big small{font-size:18px}
-#end p{margin:6px 0;color:var(--sub)}
-#again{font-size:18px;padding:12px 28px;margin-top:8px}
-#kb{display:none}
-#pad{display:grid;grid-template-columns:repeat(3,1fr) .7fr;grid-template-rows:repeat(4,clamp(40px,(100dvh - 430px)/4,58px));gap:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;max-width:460px;width:100%;margin:0 auto}
-#pad button{position:relative;padding:0;font-size:22px;touch-action:none;display:grid;place-items:center}
-#pad .side{grid-column:4;grid-row:span 2;font-size:14px}
-#pad i{position:absolute;font-style:normal;font-size:12px;line-height:1;color:var(--sub)}
-#pad i:nth-of-type(1){left:8px;top:calc(50% - 6px)}#pad i:nth-of-type(2){top:3px;left:calc(50% - 6px)}#pad i:nth-of-type(3){right:8px;top:calc(50% - 6px)}#pad i:nth-of-type(4){bottom:3px;left:calc(50% - 6px)}
+#end{flex:1;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#end h1{margin:0;font-size:22px}
+#big{font-size:clamp(64px,20vmin,140px);font-weight:700;color:var(--ac);line-height:1.15}#big small{font-size:.3em}
+#end p{margin:6px 0;color:var(--sub);font-size:18px}
+#end .row{margin-top:14px}#end button{font-size:20px;padding:14px 26px}
+/* 플릭 자판 */
+#pad{display:grid;grid-template-columns:repeat(3,1fr) .7fr;grid-template-rows:repeat(4,1fr);gap:6px;height:clamp(186px,43%,440px);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;max-width:640px;width:100%;margin:0 auto}
+#pad button{position:relative;padding:0;font-size:clamp(17px,3.6vh,34px);touch-action:none;display:grid;place-items:center}
+#pad button[data-k=mod]{font-size:clamp(14px,2.4vh,22px)}
+#pad .side{grid-column:4;font-size:clamp(13px,2vh,20px);white-space:normal}
+#pad i{position:absolute;font-style:normal;font-size:clamp(10px,1.8vh,17px);line-height:1;color:var(--sub)}
+#pad i:nth-of-type(1){left:8px;top:calc(50% - .5em)}#pad i:nth-of-type(2){top:3px;left:calc(50% - .5em)}#pad i:nth-of-type(3){right:8px;top:calc(50% - .5em)}#pad i:nth-of-type(4){bottom:3px;left:calc(50% - .5em)}
 #pad .hit{background:var(--ac);border-color:var(--ac);color:var(--on)}#pad .hit i{color:inherit;opacity:.75}
-#pad .hit.side-hint:not(.press) b{opacity:.45}#pad .hit i.go{opacity:1;font-size:20px;font-weight:700;margin:-4px}
-#pad .press{outline:3px solid var(--ac);font-size:30px}#pad .press i{display:none}
-@media (max-height:620px){#pad button{font-size:17px}#pad i{font-size:10px}#pad i:nth-of-type(2){top:1px}#pad i:nth-of-type(4){bottom:1px}#pad .hit i.go{font-size:17px}}
+#pad .hit.side-hint:not(.press) b{opacity:.45}#pad .hit i.go{opacity:1;font-size:clamp(17px,3vh,26px);font-weight:700;margin:-3px}
+#pad .press{outline:3px solid var(--ac);font-size:clamp(26px,5vh,44px)}#pad .press i{display:none}
+/* 휴대폰 키보드가 올라와 남은 높이가 적을 때 */
+.low #steps,.low #bar,.tiny #head,.tiny #modes,.tiny #info{display:none}.tiny #play{min-height:60px}.tiny #in{padding:4px}
+@media (max-width:340px){button,#back{font-size:13px;padding:8px 7px}#in{font-size:20px}}
+/* 넓은 화면 */
+@media (min-width:700px) and (min-height:560px){
+main{padding:14px 20px;gap:10px}
+button,#back{font-size:18px;padding:10px 20px}
+.w{display:inline}#title{display:block;font-size:24px;font-weight:700;align-self:center;padding-left:10px}
+#modes button{font-size:22px;padding:13px 8px}#modes small{display:inline}
+#steps{justify-content:center}#steps button{flex:none;font-size:17px;padding:7px 18px}
+#stat{font-size:17px;padding:0 10px}#stat b{font-size:28px}#bar{height:8px}
+#card{padding:12px 28px}
+#in{font-size:32px;padding:11px}#in::placeholder{font-size:19px}}
+@media (min-width:900px) and (min-height:560px){
+main{display:grid;grid-template:"back modes langs" auto "info info info" auto "bar bar bar" auto "play play play" minmax(0,1fr) "form form form" auto "kb kb kb" auto / auto 1fr auto}
+#head{display:contents}#title{display:none}#back{grid-area:back;align-self:stretch;display:flex;align-items:center}#langs{grid-area:langs}#modes{grid-area:modes}#modes button{font-size:20px}
+#info{grid-area:info;flex-direction:row;align-items:center;justify-content:space-between}#stat{flex:1;justify-content:space-evenly}#steps{flex:none}
+#bar{grid-area:bar}#play,#end{grid-area:play}#form{grid-area:form}#kb,#pad{grid-area:kb}#pad{height:38vh}}
+@media (min-width:900px) and (max-width:1150px) and (min-height:560px){button,#back,#modes button{font-size:17px;padding:10px 12px}#stat{font-size:15px}#stat b{font-size:22px}#steps button{padding:6px 10px;font-size:15px}}
+/* 낮은 화면(가로로 든 휴대폰) */
+@media (max-height:430px) and (min-width:560px){#stat{display:none}#modes button{padding:7px 2px}#in{padding:5px}#play{min-height:60px}
+main.flick{display:grid;grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:auto auto auto auto minmax(0,1fr) auto}main.flick>*{grid-column:1}main.flick #head,main.flick #modes{grid-column:1/-1}
+main.flick #pad{grid-column:2;grid-row:3/-1;height:auto;min-height:0}main.flick #info{grid-row:3}main.flick #bar{grid-row:4}main.flick #play{grid-row:5}main.flick #form{grid-row:6}}
+/* 컴퓨터 자판 */
+#kb{display:none}
 @media (min-width:700px) and (min-height:560px) and (pointer:fine){
-#kb{display:block;padding-top:8px}#kb div{display:flex;justify-content:center;gap:5px;margin-bottom:5px}
-#kb span{width:46px;height:44px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:16px;color:var(--sub)}
-#kb .wide{width:90px;font-size:13px}#kb .space{width:280px;font-size:13px}
-#kb.jis span{cursor:pointer;color:var(--fg);position:relative}#kb.jis [data-k=BracketLeft],#kb.jis [data-k=BracketRight]{font-size:28px;line-height:1;justify-content:end;padding:12px 18px 0 0}#kb.jis .hit{color:var(--on)}#kb.jis small{position:absolute;right:4px;top:2px;font-size:11px;color:var(--sub)}#kb.jis .hit small{color:inherit}
-#kb .hit{background:var(--ac);border-color:var(--ac);color:var(--on)}}
-@media (max-width:480px){#card{min-height:120px;padding:10px;gap:2px}[lang=ja]~#after{display:none}#roma{font-size:15px}}
-@media (max-height:420px){#card{min-height:0;padding:8px}#text{font-size:30px}#tip{display:none}}
+#kb{--k:clamp(36px,min((100vw - 130px)/14.5,(100vh - 510px)/5),74px);display:block;margin:0 auto;padding-top:2px}
+#kb div{display:flex;justify-content:center;gap:6px;margin-bottom:6px}
+#kb span{width:calc(var(--k)*1.15);height:var(--k);max-width:84px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);border-bottom:5px solid var(--f,var(--line));border-radius:10px;font-size:calc(var(--k)*.42);color:var(--fg);position:relative}
+#kb .wide{width:calc(var(--k)*2);max-width:none;font-size:calc(var(--k)*.28)}#kb .space{width:calc(var(--k)*7);max-width:none;font-size:calc(var(--k)*.28)}
+#kb .bump::after{content:"";position:absolute;bottom:3px;width:30%;height:2px;background:var(--sub)}
+#kb.jis span{cursor:pointer}#kb small{position:absolute;right:5px;top:2px;font-size:calc(var(--k)*.26);color:var(--sub)}
+#kb.jis [data-k=BracketLeft],#kb.jis [data-k=BracketRight]{font-size:calc(var(--k)*.6);line-height:1;justify-content:end;padding:.4em .6em 0 0}
+#kb .hit{background:var(--ac);border-color:var(--ac);color:var(--on)}#kb .hit small{color:inherit}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<div class="row"><a id="back" href="../">← 뒤로가기</a><span class="sp"></span><button data-mode="word">낱말</button><button data-mode="sent">문장</button></div>
-<div class="row" id="langs"><button data-lang="ko">한국어</button><button data-lang="en">English</button><button data-lang="ja">日本語</button></div>
-<div id="stat"><span><b id="num"></b></span><span><b id="spd">0</b>타/분</span><span>정확도 <b id="acc">100</b>%</span><span>최고 <b id="best"></b></span></div>
-<section id="play">
-<div id="card"><div id="kanji" lang="ja"></div><div id="text"></div><div id="roma"></div><div id="mean"></div><div id="after"></div></div>
-</section>
-<form id="form"><input id="in" type="text" aria-label="여기에 따라 치세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"></form>
-<div id="how"><p id="tip"></p><button id="kanaBtn" type="button">かな 키보드</button></div>
+<div class="row" id="head"><a id="back" href="../">← 뒤로가기</a><span id="title">타자연습</span><div class="row" id="langs"><button data-lang="ko">한국어</button><button data-lang="en">English</button><button data-lang="ja">日本語</button></div></div>
+<div class="row" id="modes"><button data-mode="key">자리<small>연습</small></button><button data-mode="word">낱말<small>연습</small></button><button data-mode="sent">단문<small>연습</small></button><button data-mode="long">장문<small>연습</small></button></div>
+<div id="info"><div class="row" id="steps"></div>
+<div id="stat"><span>진행 <b id="num"></b></span><span><b id="spd">0</b> 타/분</span><span>정확도 <b id="acc">100</b>%</span><span>최고 <b id="best"></b></span></div></div>
+<div id="bar"><i></i></div>
+<section id="play"><div id="card"><div id="fit"><div id="before"></div><div id="kanji" lang="ja"></div><div id="text"></div><div id="roma"></div><div id="mean"></div><div id="after"></div></div></div></section>
+<form id="form" class="row"><input id="in" type="text" aria-label="여기에 따라 치세요" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"><button id="kanaBtn" type="button">かな<span class="w">&nbsp;키보드</span></button></form>
 <div id="pad" hidden></div>
-<section id="end" hidden><h1 id="etitle"></h1><div id="big"></div><p id="edetail"></p><p id="ebest"></p><button id="again">다시 하기</button></section>
+<section id="end" hidden><h1 id="etitle"></h1><div id="big"></div><p id="edetail"></p><p id="ebest"></p><div class="row"><button id="again">다시 하기</button><button id="next">다음 단계</button></div></section>
 <div id="kb" aria-hidden="true"></div>
 </main>
 <script src="engine.js"></script>
 <script src="words.js"></script>
 <script src="kana.js"></script>
-<script>
-const $=id=>document.getElementById(id);
-const COUNT={word:15,sent:5};
-const TIP={ko:"다 치면 스페이스나 엔터를 누르세요.",en:"끝까지 맞게 치면 바로 넘어가요. 대문자도 구분해요.",ja:"일본어 키보드와 로마자 둘 다 돼요. ん은 nn으로 치면 편해요. 가나 자판이 없으면 오른쪽 버튼!",
-  flick:"글자 쪽으로 밀어서 쳐요. が·ぱ·っ는 글자를 친 다음 ゛゜小",jis:"컴퓨터 자판을 그대로 누르면 가나가 나와요. が는 か 다음에 ゛"};
-let lang="ko",mode="word",list=[],idx=0,keys=0,miss=0,start=0,wrong=false,kana=false,timer=0,over=false,pad="",padWanted=false,strict=false,composing=false;
-const load=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-if(DATA[load("type-lang","")])lang=load("type-lang","");
-if(COUNT[load("type-mode","")])mode=load("type-mode","");
-// 일본어는 로마자와 가나의 타수가 달라서 기록을 따로 둬요
-const key=()=>"type-best-"+lang+"-"+mode+(pad?"-"+pad:kana?"-kana":"");
-padWanted=load("type-kana","")==="1";
-const item=()=>list[idx];
-const wide=matchMedia("(min-width:700px) and (min-height:560px) and (pointer:fine)");
-const speed=live=>{const m=(performance.now()-start)/60000;return start&&m>.01?Math.round((keys+live)/m):0};
-const accuracy=live=>{const n=keys+live;return n+miss?Math.round(n/(n+miss)*100):100};
-
-function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function begin(focus){
-  list=shuffle(DATA[lang][mode]).slice(0,COUNT[mode]);
-  idx=keys=miss=start=0;wrong=over=false;
-  pad=lang==="ja"&&padWanted?(wide.matches?"jis":"flick"):"";
-  save("type-lang",lang);save("type-mode",mode);
-  document.querySelectorAll("[data-lang]").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
-  document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("on",b.dataset.mode===mode));
-  $("play").className=mode;$("play").hidden=$("form").hidden=$("how").hidden=false;$("end").hidden=true;
-  $("kanaBtn").hidden=lang!=="ja";$("kanaBtn").classList.toggle("on",!!pad);$("pad").hidden=pad!=="flick";
-  $("in").readOnly=!!pad; // 사이트의 가나 키보드를 쓸 때는 휴대폰 키보드가 안 올라오게
-  $("tip").textContent=TIP[pad||lang];$("in").lang=$("text").lang=lang;
-  clearInterval(timer);timer=setInterval(()=>{if(start)stat()},500);
-  strict=composing=false;
-  $("in").value="";board();show();
-  if(focus)$("in").focus({preventScroll:true});
-}
-function stat(r){
-  const live=(r||now()).hit;
-  $("num").textContent=idx+1+"/"+list.length;
-  $("spd").textContent=speed(live);$("acc").textContent=accuracy(live);
-  $("best").textContent=load(key(),"-");
-}
-const target=()=>item().text.replace(/\s/g,"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
-function now(){
-  const v=$("in").value.trimEnd(),r=Typing.match(lang,v,item());
-  if(!pad){
-    // 글자를 만드는 중이면 아직 틀렸다고 하지 않기. 스페이스·엔터·확정을 누르면 제대로 확인
-    const wait=!r.ok&&!strict&&!/\s$/.test($("in").value)&&(r.soft||composing&&r.kanji);
-    return wait?{...r,ok:true,wait}:r;
-  }
-  const t=target(),wait=!r.ok&&v.length===r.pos+1&&Kana.waiting(pad,v[r.pos],t[r.pos]);
-  return {...r,ok:r.ok||wait,wait,roman:false,hit:Kana.strokes(pad,t.slice(0,r.pos))};
-}
-// 화면 글자(띄어쓰기 포함)에서 몇 글자까지 쳤는지 표시
-function show(){
-  const it=item(),r=now(),chars=[...it.text];let n=0;
-  $("text").replaceChildren(...chars.map(c=>{
-    const s=document.createElement("span"),i=lang==="ja"&&c===" "?-1:n++;
-    s.textContent=c;
-    if(i>=0)s.className=i<r.pos?"ok":i===r.pos?(r.ok?"now":"bad"):"";
-    return s;
-  }));
-  $("kanji").textContent=it.kanji||"";$("mean").textContent=it.mean||"";
-  $("kanji").hidden=!it.kanji;$("mean").hidden=!it.mean;
-  $("roma").hidden=lang!=="ja"||!!pad;
-  if(lang==="ja"){
-    const b=document.createElement("b");b.textContent=r.roman&&r.ok?$("in").value.replace(/\s/g,""):"";
-    $("roma").replaceChildren(b,r.next);
-  }
-  $("after").textContent=list[idx+1]?"다음: "+list[idx+1].text:"마지막이에요";
-  $("in").classList.toggle("bad",!r.ok);
-  light(r);stat(r);
-  return r;
-}
-function check(final){
-  if(over)return;
-  const v=$("in").value,r=now();
-  if(!v.trim())return;
-  if(!start){start=performance.now();kana=lang==="ja"&&!r.roman}
-  if(r.done&&final){
-    if(lang==="ja"&&!r.roman)kana=true;
-    keys+=r.hit;wrong=strict=false;$("in").value="";
-    if(++idx===list.length)finish();else show();
-  }
-}
-$("in").addEventListener("input",e=>{
-  if(over)return;
-  strict=false;composing=e.isComposing;
-  const v=$("in").value,r=show();
-  // 일본어 키보드는 글자를 바꿔 가며 입력하니 로마자일 때만 오타를 세요
-  const bad=!r.ok&&(lang!=="ja"||r.roman);
-  if(bad&&!wrong&&!/^delete/.test(e.inputType||""))miss++;
-  wrong=bad;
-  check(!e.isComposing&&(lang!=="ko"||/\s$/.test(v)));
-});
-$("in").addEventListener("compositionend",()=>{
-  composing=false;
-  setTimeout(()=>{if(over||composing)return;if(lang==="ja"){strict=true;show()}check(lang!=="ko"||/\s$/.test($("in").value))});
-});
-$("in").addEventListener("paste",e=>e.preventDefault());
-$("form").onsubmit=e=>{
-  e.preventDefault();if(over||!$("in").value.trim())return;
-  strict=true;const r=show();
-  if(!r.ok&&!wrong&&(lang!=="ja"||r.roman)){miss++;wrong=true;stat()}
-  check(true);
-};
-function finish(){
-  over=true;clearInterval(timer);
-  const s=speed(0),a=accuracy(0),sec=Math.round((performance.now()-start)/1000),old=+load(key(),0);
-  if(s>old)save(key(),s);
-  idx=list.length-1;$("best").textContent=Math.max(s,old);$("spd").textContent=s;$("acc").textContent=a;
-  const u=document.createElement("small");u.textContent=" 타/분";
-  $("etitle").textContent=(document.querySelector("[data-lang].on").textContent)+" "+(mode==="word"?"낱말":"문장")+" 끝!";
-  $("big").replaceChildren(String(s),u);
-  $("edetail").textContent=`정확도 ${a}% · 오타 ${miss}번 · ${sec}초`;
-  $("ebest").textContent=s>old?(old?`🎉 최고 기록! (전에는 ${old})`:"🎉 첫 기록이에요!"):`최고 기록 ${old}`;
-  $("play").hidden=$("form").hidden=$("how").hidden=$("pad").hidden=true;$("end").hidden=false;light(null);
-  setTimeout(()=>{if(over)$("again").focus()},700); // 마지막에 누른 엔터로 바로 다시 시작되지 않게
-}
-$("again").onclick=()=>begin(true);
-document.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{lang=b.dataset.lang;kana=false;begin(true)});
-document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;begin(true)});
-
-// 사이트 안의 가나 키보드
-$("kanaBtn").onclick=()=>{padWanted=!padWanted;save("type-kana",padWanted?"1":"");kana=false;begin(true)};
-function press(k){
-  if(over||!pad)return;
-  const old=$("in").value,v=Kana.put(old,k);
-  if(v===old)return;
-  $("in").value=v;
-  const r=show();
-  if(!r.ok&&!wrong&&k!=="back"&&k!=="clear")miss++;
-  wrong=!r.ok;check(true);
-}
-addEventListener("keydown",e=>{
-  if(!pad||over||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(e.code==="Backspace"){e.preventDefault();return press("back")}
-  const k=Kana.JIS[e.code];if(!k)return;
-  e.preventDefault();
-  if(!e.repeat)press(e.shiftKey&&k[1]||k[0]);
-});
-Kana.FLICK.forEach((g,n)=>{
-  const b=document.createElement("button"),face=document.createElement("b");
-  b.type="button";b.dataset.k=g;b.tabIndex=-1;face.textContent=g==="mod"?"゛゜小":g[0];face.style.fontWeight="400";
-  if(g==="mod")b.style.fontSize="16px";
-  b.append(face);
-  if(g!=="mod")for(let i=1;i<5;i++){const s=document.createElement("i");s.textContent=(g[i]||"").trim();b.append(s)}
-  let x,y,dir=0,down=false;
-  const pick=d=>(g[d]||" ").trim()?d:0,reset=()=>{down=false;b.classList.remove("press");face.textContent=g==="mod"?"゛゜小":g[0]};
-  b.onpointerdown=e=>{e.preventDefault();down=true;x=e.clientX;y=e.clientY;dir=0;b.setPointerCapture(e.pointerId);b.classList.add("press")};
-  b.onpointermove=e=>{
-    if(!down||g==="mod")return;
-    const dx=e.clientX-x,dy=e.clientY-y;
-    dir=Math.hypot(dx,dy)<18?0:pick(Math.abs(dx)>Math.abs(dy)?(dx<0?1:3):(dy<0?2:4));
-    face.textContent=g[dir];
-  };
-  b.onpointerup=()=>{if(!down)return;const d=dir;reset();press(g==="mod"?"mod":g[d])};
-  b.onpointercancel=reset;
-  $("pad").append(b);
-  if(n===2||n===8){const s=document.createElement("button");s.type="button";s.className="side";s.tabIndex=-1;s.dataset.k=n===2?"back":"clear";s.textContent=n===2?"⌫":"전부 지우기";s.style.gridRow=n===2?"1 / 3":"3 / 5";s.onpointerdown=e=>{e.preventDefault();press(s.dataset.k)};$("pad").append(s)}
-});
-
-// 컴퓨터 화면에서만 보이는 자판: 다음에 누를 키를 알려 줘요
-const Q=["1234567890-","qwertyuiop","asdfghjkl;'","zxcvbnm,./"];
-const KO={};[..."qwertyuiopasdfghjklzxcvbnm"].forEach((k,i)=>KO[k]=[..."ㅂㅈㄷㄱㅅㅛㅕㅑㅐㅔㅁㄴㅇㄹㅎㅗㅓㅏㅣㅋㅌㅊㅍㅠㅜㅡ"][i]);
-const SHIFT={"ㅃ":"q","ㅉ":"w","ㄸ":"e","ㄲ":"r","ㅆ":"t","ㅒ":"o","ㅖ":"p","?":"/","!":"1"};
-function board(){
-  $("kb").className=pad==="jis"?"jis":"";
-  const k=(c,t,w)=>{const s=document.createElement("span");s.dataset.k=c;s.textContent=t;if(w)s.className=w;return s};
-  if(pad==="jis"){
-    $("kb").replaceChildren(...Kana.ROWS.map((r,i)=>{const d=document.createElement("div");
-      d.append(...r.map(([code,a,b])=>{const s=k(code,a);if(b){const m=document.createElement("small");m.textContent=b;s.append(m)}s.onclick=e=>press(e.shiftKey&&b||e.target!==s&&b||a);return s}));
-      if(i===3){d.prepend(k("shift","Shift","wide"));d.append(k("back","⌫ 지우기","wide"));d.lastChild.onclick=()=>press("back")}return d}));
-    return;
-  }
-  $("kb").replaceChildren(...Q.map((r,i)=>{const d=document.createElement("div");
-    d.append(...[...r].map(c=>k(c,lang==="ko"&&KO[c]||c)));if(i===3){d.prepend(k("shift","Shift","wide"));d.append(k("shift","Shift","wide"))}return d}));
-  const d=document.createElement("div");d.append(k(" ","스페이스","space"));$("kb").append(d);
-}
-function light(r){
-  if(pad){
-    const h=!r||r.done?null:r.ok?Kana.hint(pad,target()[r.pos],r.wait?$("in").value.slice(-1):""):{key:"back"};
-    document.querySelectorAll(pad==="jis"?"#kb span":"#pad button").forEach(s=>s.classList.toggle("hit",!!h&&(s.dataset.k===h.key||!!h.shift&&s.dataset.k==="shift")));
-    if(pad==="flick")document.querySelectorAll("#pad button").forEach(s=>{const on=!!h&&s.dataset.k===h.key&&h.dir>0;s.classList.toggle("side-hint",on);s.querySelectorAll("i").forEach((t,i)=>t.classList.toggle("go",on&&i+1===h.dir))});
-    return;
-  }
-  let c=r?(r.ok?r.next[0]:""):"",up=false;
-  if(r&&r.done&&lang==="ko")c=" ";
-  if(c&&SHIFT[c]){c=SHIFT[c];up=true}
-  else if(/[A-Z]/.test(c||"")){c=c.toLowerCase();up=true}
-  else if(lang==="ko")c=Object.keys(KO).find(k=>KO[k]===c)||c;
-  document.querySelectorAll("#kb span").forEach(s=>s.classList.toggle("hit",!!c&&(s.dataset.k===c||up&&s.dataset.k==="shift")));
-}
-begin(matchMedia("(pointer:fine)").matches);
-</script>
+<script src="app.js"></script>
 </body>
 </html>
